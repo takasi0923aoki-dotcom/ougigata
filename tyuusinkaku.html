@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>扇形教材（簡略化π表示）</title>
+<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+<script id="MathJax-script" async
+ src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  body { font-family: sans-serif; text-align: center; }
+  canvas { border: 1px solid #ccc; margin-top: 20px; }
+  button { margin: 5px; padding: 5px 10px; }
+  input { width: 60px; text-align: center; }
+</style>
+</head>
+<body>
+
+<h2>扇形の中心角と面積・弧の長さ（単位円）</h2>
+<label>中心角(°): <input type="number" id="angleInput" value="60" min="0" max="360"></label>
+<br>
+<button onclick="setMultiple(1)">元の角度</button>
+<button onclick="setMultiple(2)">2倍</button>
+<button onclick="setMultiple(3)">3倍</button>
+
+<canvas id="canvas" width="400" height="400"></canvas>
+<p id="info"></p>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const angleInput = document.getElementById("angleInput");
+const info = document.getElementById("info");
+
+const logicalRadius = 1;  // 計算用の半径
+const drawRadius = 150;   // 描画用
+let initialAngle = Number(angleInput.value);
+
+// 最大公約数（GCD）計算
+function gcd(a,b){
+    if(b === 0) return a;
+    return gcd(b, a % b);
+}
+
+// 弧の長さを簡略化して分数表示
+function getArcStr(theta){
+    let numerator = 2 * logicalRadius * theta;
+    let denominator = 360;
+    let div = gcd(numerator, denominator);
+    numerator /= div;
+    denominator /= div;
+    return denominator === 1 ? `L = ${numerator}\\pi` : `L = \\frac{${numerator}\\pi}{${denominator}}`;
+}
+
+// 面積を簡略化して分数表示
+function getAreaStr(theta){
+    let numerator = logicalRadius * logicalRadius * theta; // r^2 * θ
+    let denominator = 360;
+    let div = gcd(numerator, denominator);
+    numerator /= div;
+    denominator /= div;
+    return denominator === 1 ? `S = ${numerator}\\pi` : `S = \\frac{${numerator}\\pi}{${denominator}}`;
+}
+
+// 扇形描画
+function drawSector(angleDeg){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const angleRad = angleDeg * Math.PI / 180;
+    const cx = canvas.width/2;
+    const cy = canvas.height/2;
+
+    // 扇形描画
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, drawRadius, 0, angleRad);
+    ctx.closePath();
+    ctx.fillStyle = 'skyblue';
+    ctx.fill();
+    ctx.strokeStyle = 'red';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 半径線
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + drawRadius*Math.cos(0), cy + drawRadius*Math.sin(0));
+    ctx.lineTo(cx + drawRadius*Math.cos(angleRad), cy + drawRadius*Math.sin(angleRad));
+    ctx.strokeStyle = 'black';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // π表示の式（簡略化済み）
+    const arcStr = getArcStr(angleDeg);
+    const areaStr = getAreaStr(angleDeg);
+    info.innerHTML = `角度: ${angleDeg}°<br>弧の長さ: \\(${arcStr}\\)<br>面積: \\(${areaStr}\\)`;
+
+    MathJax.typesetPromise();
+}
+
+// 入力変更
+angleInput.addEventListener("change", ()=>{
+    initialAngle = Number(angleInput.value);
+    if(initialAngle < 0) initialAngle = 0;
+    if(initialAngle > 360) initialAngle = 360;
+    angleInput.value = initialAngle;
+    drawSector(initialAngle);
+});
+
+// 倍数設定
+function setMultiple(factor){
+    let angle = initialAngle * factor;
+    if(angle > 360) angle = 360;
+    drawSector(angle);
+}
+
+// 初期表示
+drawSector(initialAngle);
+</script>
+
+</body>
+</html>
